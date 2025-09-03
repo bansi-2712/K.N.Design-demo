@@ -9,6 +9,9 @@ const Contact = () => {
     message: ""
   })
   const [btn,setbtn]=useState(false)
+  const[submitted,setsubmitted]=useState(false)
+  const [error,seterror]=useState(null)
+  const formSpreeEndpoint = import.meta.env.VITE_FORMSPREE_ENDPOINT;
   const input = (evt) => {
     const { name, value } = evt.target;
     setdata((prev) => {
@@ -18,12 +21,46 @@ const Contact = () => {
       }
     } )}
 
-    const submit  = (evt)=>{
+    const submit  =async (evt)=>{
       evt.preventDefault();
-      console.log("form submitted",data)
-      setbtn(true);
-      setdata({name:"",email:"",message:""})
-      setTimeout(()=>setbtn(false),3000 )
+      seterror(null)
+      // console.log("form submitted",data)
+      // setbtn(true);
+      // setdata({name:"",email:"",message:""})
+      // setTimeout(()=>setbtn(false),3000 )
+      try{
+        const response = await fetch(formSpreeEndpoint,{
+          method:"POST",
+          headers:{
+            'Content-type':'application/json',
+            'Accept':'application/json'
+          },
+          body:JSON.stringify(data)
+
+        })
+        if(response.ok){
+          setsubmitted(true);
+           setdata({name:"",email:"",message:""})
+        }
+        else{
+          const result =await response.json()
+          seterror(result.error || "something went wrong . Please try again.")
+        }
+      }
+      catch(error){
+          seterror("Failed to send messsage . Please check your network connection")
+      }
+    }
+    if(submitted){
+      return(
+        <div className="contact-container">
+          <div className="txt-container">
+            <h2 className="contact-heading">Thank you!</h2>
+            <p className="con-para">Your messagehas been sent sucessfully.We'll get back to you shortly</p>
+          </div>
+        </div>
+
+      )
     }
      
 
@@ -64,7 +101,8 @@ const Contact = () => {
                   <label htmlFor="message" className="lable-name">Message</label><br />
                   <textarea name="message" id="" className="msg-txt" onChange={input} value={data.message} required> </textarea>
                 </div>
-                <button type="submit" className="sbt-btn">{btn ? "Sent": "Send"}</button>
+                {error&&<p style={{color:"red"}}>{error}</p>}
+                <button type="submit" className="sbt-btn">Send</button>
 
               </form>
             </div>
